@@ -1,0 +1,12 @@
+#!/bin/sh
+# Blocks the commit when staged Go code is unformatted or fails vet.
+set -eu
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+unformatted=$(gofmt -l .)
+if [ -n "$unformatted" ]; then
+  echo "gofmt reports unformatted files (run: gofmt -w .):" >&2
+  echo "$unformatted" >&2
+  exit 1
+fi
+go vet ./...

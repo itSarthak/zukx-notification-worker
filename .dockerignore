@@ -1,0 +1,7 @@
+.git
+.githooks
+*.md
+*_test.go
+.env
+.env.*
+!.env.example
