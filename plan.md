@@ -202,9 +202,15 @@ self-minted HS256 token is still accepted by Realtime on a new project, so test 
 get full access to the project, not just a Realtime token. Use a secret that is yours and signs
 nothing else:
 
-1. **Do this (Path B):** generate your own secret (`openssl rand -base64 32`), import it as a
-   shared-secret (HS256) signing key in Settings → **JWT Keys**, make it current, and use it as
-   `ZUKX_SUPABASE_JWT_SECRET`. Keep it only in the Cloudflare Worker's secrets.
+1. **Do this (Path B), verified on a real Supabase Cloud project:** generate your own secret
+   (`openssl rand -base64 32` or similar), import it as a shared-secret (HS256) signing key in
+   Settings → **JWT Keys**, and use it as `ZUKX_SUPABASE_JWT_SECRET`. Two things were learned by
+   testing and are easy to miss: the key must be **in use** (a `standby` key is rejected with
+   `JwtSignatureError`), and tokens must carry that key's id as the JWT `kid` header, which the
+   frontend reads from `ZUKX_SUPABASE_JWT_KID`. Without the `kid`, Realtime cannot find the key. Keep the
+   secret only in the Cloudflare Worker's secrets. With this in place a token for one account can
+   join its own `notifications:<id>` topic, is refused on anyone else's topic, and a forged token
+   is refused.
 2. If the dashboard cannot import a shared secret, or Realtime rejects the token in 5.7, use the
    asymmetric option: mint ES256 tokens with an imported private key (change **C3**). That is also
    the long-term direction, and it needs no shared secret at all.
@@ -378,6 +384,7 @@ message naming the missing variable, never a value.
 | Cloudflare Worker (build variable, because `NEXT_PUBLIC_` values are inlined at build) | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
 | Cloudflare Worker (build variable) | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key |
 | Cloudflare Worker (encrypted secret) | `ZUKX_SUPABASE_JWT_SECRET` | JWT secret from 5.5 |
+| Cloudflare Worker (variable) | `ZUKX_SUPABASE_JWT_KID` | Id of the imported signing key (5.5); required |
 | Render | `ZUKX_NOTIFICATION_BOUNDARY_SECRET` | `openssl rand -hex 32` |
 
 Redeploy the Cloudflare Worker after changing the build variables. Without the Supabase names the bell
